@@ -7,6 +7,34 @@
 
 import SwiftUI
 import StoreKit
+import FirebaseAnalytics
+
+enum RegistrationProvider: String {
+    case runSignup = "RunSignup"
+    case ultraSignup = "UltraSignup"
+}
+
+enum RegistrationAnalytics {
+    static func click(_ race: Event, provider: RegistrationProvider,
+                      log: (String, [String: Any]) -> Void = { Analytics.logEvent($0, parameters: $1) }) {
+        let run = race.runSignupURL
+        let ultra = race.ultraSignupURL
+        guard let destination = provider == .runSignup ? run : ultra else { return }
+        let affiliate = provider == .runSignup &&
+            URLComponents(url: destination, resolvingAgainstBaseURL: false)?.queryItems?.contains {
+                $0.name == "aflt_token" && $0.value?.isEmpty == false
+            } == true
+        let source = race.isRunSignup ? "rs" : "us"
+        log("registration_click", [
+            "race_id": "\(source)_\(race.id.magnitude)",
+            "race_name": String(race.eventName.prefix(100)),
+            "race_date": race.eventDate,
+            "registration_provider": provider.rawValue,
+            "provider_options": run != nil && ultra != nil ? "both" : "single",
+            "affiliate_link": affiliate ? "yes" : "no"
+        ])
+    }
+}
 
 struct RaceDetails: View {
     var event: Event
@@ -79,7 +107,7 @@ struct RaceDetails: View {
             .buttonStyle(.borderless)
             Divider()
             if let url = event.runSignupURL {
-                registrationButton("RunSignup", url: url)
+                registrationButton(.runSignup, url: url)
                     .buttonStyle(.borderedProminent)
                 if !RunSignup.token.isEmpty {
                     Text("FindMyUltra may earn a commission if you register through the RunSignup link.")
@@ -88,11 +116,11 @@ struct RaceDetails: View {
                         .multilineTextAlignment(.center)
                 }
                 if let alternative = event.ultraSignupURL {
-                    registrationButton("UltraSignup", url: alternative)
+                    registrationButton(.ultraSignup, url: alternative)
                         .buttonStyle(.bordered)
                 }
             } else if let url = event.ultraSignupURL {
-                registrationButton("UltraSignup", url: url)
+                registrationButton(.ultraSignup, url: url)
                     .buttonStyle(.borderedProminent)
             }
         }
@@ -100,12 +128,13 @@ struct RaceDetails: View {
         .controlSize(.large)
     }
 
-    private func registrationButton(_ provider: String, url: URL) -> some View {
+    private func registrationButton(_ provider: RegistrationProvider, url: URL) -> some View {
         Button {
+            RegistrationAnalytics.click(event, provider: provider)
             trackReviewPromptAction()
             openURL(url)
         } label: {
-            Text("Register on " + provider)
+            Text("Register on " + provider.rawValue)
                 .frame(maxWidth: .infinity)
         }
         .tint(.indigo)

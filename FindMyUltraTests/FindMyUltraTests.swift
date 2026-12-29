@@ -153,6 +153,29 @@ final class RaceMergeTests: XCTestCase {
         XCTAssertNil(run.ultraSignupURL)
     }
 
+    func testRegistrationClicksSeparateChoiceFromAvailability() throws {
+        let ultra = race(42, "Silver Moon Race")
+        let run = race(-99, "Silver Moon Race: Kings River")
+        let merged = try XCTUnwrap(Event.merged(ultra: [ultra], run: [run]).first)
+        var clicks = [[String: String]]()
+        func record(_ name: String, _ values: [String: Any]) {
+            XCTAssertEqual(name, "registration_click")
+            clicks.append(values.compactMapValues { $0 as? String })
+        }
+        RegistrationAnalytics.click(merged, provider: .runSignup, log: record)
+        RegistrationAnalytics.click(merged, provider: .ultraSignup, log: record)
+        RegistrationAnalytics.click(ultra, provider: .ultraSignup, log: record)
+        RegistrationAnalytics.click(run, provider: .runSignup, log: record)
+        RegistrationAnalytics.click(ultra, provider: .runSignup, log: record)
+        XCTAssertEqual(clicks.map { $0["provider_options"] }, ["both", "both", "single", "single"])
+        XCTAssertEqual(clicks.map { $0["registration_provider"] }, ["RunSignup", "UltraSignup", "UltraSignup", "RunSignup"])
+        XCTAssertEqual(clicks.map { $0["race_id"] }, ["us_42", "us_42", "us_42", "rs_99"])
+        XCTAssertEqual(clicks.map { $0["affiliate_link"] }, ["yes", "no", "no", "yes"])
+        XCTAssertEqual(clicks.first?["race_name"], ultra.eventName)
+        XCTAssertFalse(clicks.description.contains("aflt_token"))
+        XCTAssertFalse(clicks.description.contains(RunSignup.token))
+    }
+
     func testSeparateAndAmbiguousRacesStayVisible() {
         let ultra = race(1, "Silver Moon Race")
         let others = [race(-1, "Silver Moon Race", date: "04/18/2027"),
