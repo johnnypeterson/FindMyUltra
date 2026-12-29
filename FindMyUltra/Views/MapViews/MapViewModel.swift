@@ -98,25 +98,42 @@ final class MapViewModel: NSObject, CLLocationManagerDelegate {
                 MapViewDO(name: "Datum 3")]
     }
     
+    private var searchID = UUID()
+    var loading = false
+    var sourceNotice: String?
+
     func fetchEvents() async {
-    
-            do {
-               let request = request()
-                let response = try await client.fetch(type: Events.self, with: request)
-                events = response.compactMap { $0 }
-                locations = events.map {
-                    Location(name: $0.eventName, coordinate: CLLocationCoordinate2D(latitude: Double($0.latitude) ?? 0.0, longitude: Double($0.longitude) ?? 0.0), eventId: $0.id, event: $0)
-                }
-            } catch {
-                if let apiError = error as? ApiError {
-                    errorMessage = apiError.customDescription
-                } else {
-                    errorMessage = error.localizedDescription
-                }
-                hasError = true
-            }
+        let current = UUID()
+        searchID = current
+        loading = true
+        sourceNotice = nil
+        let center = annotationItems.first?.coordinate ?? region.center
+        let includeRunSignup = difficulty == .unranked
+        let point = RunSignup.Point(lat: center.latitude, lon: center.longitude)
+        let radius = Double(searchRadius.network) ?? 200
+        let selectedMonth = Int(month.network) ?? 0
+        let bucket = Int(raceDistance.network) ?? 0
+        async let additional = includeRunSignup
+            ? try? RunSignup.fetch(center: point, radius: radius, month: selectedMonth, bucket: bucket)
+            : Events()
+        let ultra = try? await client.fetch(type: Events.self, with: request())
+        let run = await additional
+        guard current == searchID else { return }
+        loading = false
+        hasError = ultra == nil && (run == nil || !includeRunSignup)
+        errorMessage = hasError ? "Unable to load races. Please try again." : ""
+        if ultra == nil || run == nil {
+            sourceNotice = hasError ? errorMessage : (ultra == nil ? "UltraSignup unavailable" : "RunSignup unavailable")
+        }
+        events = Event.merged(ultra: ultra ?? [], run: run ?? [])
+        locations = events.compactMap { event in
+            guard let lat = Double(event.latitude), let lon = Double(event.longitude) else { return nil }
+            let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+            guard CLLocationCoordinate2DIsValid(coordinate) else { return nil }
+            return Location(name: event.eventName, coordinate: coordinate, eventId: event.id, event: event)
+        }
     }
-    
+
     func request() -> URLRequest {
         let urlString = "\(BASE_URL)/events.svc/closestevents"
         let url = URL(string: urlString)!

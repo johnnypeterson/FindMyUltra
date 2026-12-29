@@ -35,6 +35,8 @@
 		B2BFF82B2BC4590C00D612DC /* AddressRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BFF82A2BC4590C00D612DC /* AddressRow.swift */; };
 		B2BFF82E2BC45A2B00D612DC /* ClearButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BFF82D2BC45A2B00D612DC /* ClearButton.swift */; };
 		B2BFF8302BC45B7A00D612DC /* AnnotationItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BFF82F2BC45B7A00D612DC /* AnnotationItem.swift */; };
+		C10AEFA92ACF60B4009FFA2D /* RunSignup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10AEFA52ACF60B4009FFA2D /* RunSignup.swift */; };
+		C10AEFCC2AD44A37009FFA2D /* zcta.csv in Resources */ = {isa = PBXBuildFile; fileRef = C10AEFCB2AD44A37009FFA2D /* zcta.csv */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -83,6 +85,8 @@
 		B2BFF82A2BC4590C00D612DC /* AddressRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressRow.swift; sourceTree = "<group>"; };
 		B2BFF82D2BC45A2B00D612DC /* ClearButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearButton.swift; sourceTree = "<group>"; };
 		B2BFF82F2BC45B7A00D612DC /* AnnotationItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationItem.swift; sourceTree = "<group>"; };
+		C10AEFA52ACF60B4009FFA2D /* RunSignup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RunSignup.swift; sourceTree = "<group>"; };
+		C10AEFCB2AD44A37009FFA2D /* zcta.csv */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = zcta.csv; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -138,6 +142,7 @@
 			isa = PBXGroup;
 			children = (
 				B20AEFCB2AD44A37009FFA2D /* GoogleService-Info.plist */,
+				C10AEFCB2AD44A37009FFA2D /* zcta.csv */,
 				B20AEFC12AD2099F009FFA2D /* Info.plist */,
 				B20AEFAF2ACF60F3009FFA2D /* Views */,
 				B20AEFAC2ACF60D9009FFA2D /* Helpers */,
@@ -190,6 +195,7 @@
 			isa = PBXGroup;
 			children = (
 				B20AEFA52ACF60B4009FFA2D /* Event.swift */,
+				C10AEFA52ACF60B4009FFA2D /* RunSignup.swift */,
 				B20AEFA42ACF60B4009FFA2D /* Location.swift */,
 				B20AEFBA2AD057E5009FFA2D /* FilterModel.swift */,
 				B2BFF8282BC458CA00D612DC /* AddressResult.swift */,
@@ -374,6 +380,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B20AEFCC2AD44A37009FFA2D /* GoogleService-Info.plist in Resources */,
+				C10AEFCC2AD44A37009FFA2D /* zcta.csv in Resources */,
 				B20AEF722ACF601E009FFA2D /* Preview Assets.xcassets in Resources */,
 				B20AEF6F2ACF601E009FFA2D /* Assets.xcassets in Resources */,
 			);
@@ -415,6 +422,7 @@
 				B20AEFA82ACF60B4009FFA2D /* Location.swift in Sources */,
 				B2BFF8292BC458CA00D612DC /* AddressResult.swift in Sources */,
 				B20AEFA92ACF60B4009FFA2D /* Event.swift in Sources */,
+				C10AEFA92ACF60B4009FFA2D /* RunSignup.swift in Sources */,
 				B20AEF982ACF6062009FFA2D /* Client.swift in Sources */,
 				B20AEFB72ACF6226009FFA2D /* RaceList.swift in Sources */,
 				B20AEFBB2AD057E5009FFA2D /* FilterModel.swift in Sources */,
@@ -599,9 +607,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.johnnyswiftapps.FindMyUltra;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				RUNSIGNUP_AFFILIATE_TOKEN = hahSr1h8KRQyiAPYfAGYj3mlMMFIskQ9;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -634,9 +643,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.johnnyswiftapps.FindMyUltra;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				RUNSIGNUP_AFFILIATE_TOKEN = hahSr1h8KRQyiAPYfAGYj3mlMMFIskQ9;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

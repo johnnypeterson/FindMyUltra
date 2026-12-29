@@ -11,7 +11,7 @@ import StoreKit
 struct Home: View {
     @State private var viewModel = MapViewModel()
     @Environment(\.openURL) private var openURL
-    @State private var isShowingFeedback = false
+
 
     var body: some View {
         TabView {
@@ -25,6 +25,17 @@ struct Home: View {
                     Label("List", systemImage: "list.dash")
                 }
         }
+        .safeAreaInset(edge: .top) {
+            if let notice = viewModel.sourceNotice {
+                HStack {
+                    Text(notice)
+                    Button("Retry") { Task { await viewModel.fetchEvents() } }
+                }
+                .font(.footnote)
+                .padding(8)
+                .background(.regularMaterial, in: Capsule())
+            }
+        }
         .alert(isPresented: $viewModel.showAlert) {
             Alert(
                 title: Text("Location Access is required to find races near you on the Map"),
@@ -37,32 +48,33 @@ struct Home: View {
                 secondaryButton: .default(Text("Cancel"))
             )
         }
-        .overlay(alignment: .bottomLeading) {
-            Button {
-                isShowingFeedback = true
-            } label: {
-                Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .frame(width: 52, height: 52)
-                    .background(Color.indigo)
-                    .clipShape(Circle())
-            }
-            .accessibilityLabel("Feedback and support")
-            .shadow(radius: 4)
-            .padding()
-            .padding(.bottom, 64)
-        }
-        .sheet(isPresented: $isShowingFeedback) {
-            FeedbackView()
-                .presentationDetents([.medium])
-        }
         .tint(.indigo)
         .task {
             await viewModel.fetchEvents()
         }
         .onAppear {
             viewModel.checkIfLocationServicesIsEnabled()
+        }
+    }
+}
+
+struct RaceToolbar: ToolbarContent {
+    let viewModel: MapViewModel
+    @State private var feedback = false
+    @State private var filters = false
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button("Feedback and support", systemImage: "bubble.left.and.text.bubble.right") {
+                feedback = true
+            }
+            .sheet(isPresented: $feedback) { FeedbackView() }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Filters", systemImage: "slider.horizontal.3") { filters = true }
+                .sheet(isPresented: $filters) {
+                    NavigationStack { FilterView(viewModel: viewModel) }
+                }
         }
     }
 }
@@ -76,7 +88,7 @@ private struct FeedbackView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
+            ScrollView {
                 Image(systemName: "heart.text.square.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(Color.indigo)
@@ -114,10 +126,10 @@ private struct FeedbackView: View {
                     .tint(.indigo)
                 }
                 .controlSize(.large)
+                .padding(.top)
 
-                Spacer()
             }
-            .padding()
+            .contentMargins(20, for: .scrollContent)
             .navigationTitle("Feedback")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

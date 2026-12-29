@@ -20,64 +20,95 @@ struct RaceDetails: View {
     private let reviewPromptThreshold = 2
 
     var body: some View {
-        VStack(alignment: .center, spacing: 15) {
-            AsyncImage(url: URL(string: "https://s3.amazonaws.com/img.ultrasignup.com/event/banner/\(event.bannerID).jpg")) { phase in
-                switch phase {
-                case .empty:
-                    Image(systemName: "photo")
-                        .frame(maxWidth: .infinity, maxHeight: 300, alignment: .center)
-                case .success(let image):
-                    image.resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: 300, alignment: .center)
-                case .failure:
-                    Image(systemName: "photo")
-                        .frame(maxWidth: .infinity, maxHeight: 300, alignment: .center)
-                @unknown default:
-                    EmptyView()
-                        .frame(maxWidth: .infinity, maxHeight: 300, alignment: .center)
+        GeometryReader { geometry in
+            let wide = geometry.size.width >= 680 && !typeSize.isAccessibilitySize
+            let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+                              : AnyLayout(VStackLayout(spacing: 20))
+            ScrollView {
+                layout {
+                    AsyncImage(url: event.imageURL) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFit()
+                        } else {
+                            Image(systemName: "mountain.2.fill")
+                                .font(.largeTitle)
+                                .foregroundStyle(.indigo)
+                                .frame(maxWidth: .infinity, minHeight: 90)
+                                .background(.indigo.opacity(0.08))
+                        }
+                    }
+                    .frame(maxWidth: wide ? geometry.size.width * 0.38 : .infinity, maxHeight: wide ? 300 : 180)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .accessibilityHidden(true)
+                    information
                 }
-                   
-            }
-
-            Text(event.eventName)
-                .font(.title2)
-                .fontWeight(.bold)
-                .multilineTextAlignment(.center)
+                .frame(maxWidth: 880)
+                .padding(20)
                 .frame(maxWidth: .infinity)
-
-            VStack(spacing: 4) {
-                Text("Distances: \(event.distances)")
-                Text("City: \(event.city)")
-                Text("Date: \(event.eventDate)")
             }
-            .font(.subheadline)
-       
-            Button("Directions") {
-                if let url = URL(string: "maps://?saddr=&daddr=\(event.latitude),\(event.longitude)") {
-                    trackReviewPromptAction()
-                    openURL(url)
-                }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.indigo)
-              
-            Button("Register") {
-                if let url = URL(string: "https://ultrasignup.com/register.aspx?eid=\(event.id)") {
-                    trackReviewPromptAction()
-                    openURL(url)
-                }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.indigo)
-            
-            
-           
         }
-        .navigationTitle(event.eventName)
+        .navigationTitle("Race details")
+        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: scenePhase) {
             requestReviewIfReady()
         }
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var information: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(event.eventName).font(.title2.bold())
+            Label(event.eventDate, systemImage: "calendar")
+            Label([event.city, event.state].filter { !$0.isEmpty }.joined(separator: ", "), systemImage: "mappin.and.ellipse")
+            Label(event.distances, systemImage: "figure.run")
+            if event.isRunSignup {
+                Text("Approximate map pin · " + event.location)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Button("Directions", systemImage: "arrow.triangle.turn.up.right.diamond") {
+                var maps = URLComponents(string: "https://maps.apple.com/")
+                let destination = event.isRunSignup ? event.location : "\(event.latitude),\(event.longitude)"
+                maps?.queryItems = [URLQueryItem(name: "daddr", value: destination)]
+                if let url = maps?.url {
+                    trackReviewPromptAction()
+                    openURL(url)
+                }
+            }
+            .buttonStyle(.borderless)
+            Divider()
+            if let url = event.runSignupURL {
+                registrationButton("RunSignup", url: url)
+                    .buttonStyle(.borderedProminent)
+                if !RunSignup.token.isEmpty {
+                    Text("FindMyUltra may earn a commission if you register through the RunSignup link.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                if let alternative = event.ultraSignupURL {
+                    registrationButton("UltraSignup", url: alternative)
+                        .buttonStyle(.bordered)
+                }
+            } else if let url = event.ultraSignupURL {
+                registrationButton("UltraSignup", url: url)
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .controlSize(.large)
+    }
+
+    private func registrationButton(_ provider: String, url: URL) -> some View {
+        Button {
+            trackReviewPromptAction()
+            openURL(url)
+        } label: {
+            Text("Register on " + provider)
+                .frame(maxWidth: .infinity)
+        }
+        .tint(.indigo)
     }
 
     private func trackReviewPromptAction() {

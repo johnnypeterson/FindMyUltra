@@ -22,7 +22,7 @@ final class FindMyUltraUITests: XCTestCase {
         // Put teardown code here. This method is called after the invocation of each test method in the class.
     }
 
-    func testExample() throws {
+    @MainActor func testExample() throws {
         // UI tests must launch the application that they test.
         let app = XCUIApplication()
         app.launch()
@@ -30,7 +30,7 @@ final class FindMyUltraUITests: XCTestCase {
         // Use XCTAssert and related functions to verify your tests produce the correct results.
     }
 
-    func testLaunchPerformance() throws {
+    @MainActor func testLaunchPerformance() throws {
         if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
             // This measures how long it takes to launch your application.
             measure(metrics: [XCTApplicationLaunchMetric()]) {
@@ -39,3 +39,48 @@ final class FindMyUltraUITests: XCTestCase {
         }
     }
 }
+
+#if compiler(>=6.4) && targetEnvironment(simulator)
+extension FindMyUltraUITests {
+    @MainActor
+    func testDuoFiltersAndList() throws {
+        guard #available(iOS 27.0, *), let hinge = XCUIDevice.shared.hinge else {
+            throw XCTSkip("Requires the iPhone Duo simulator")
+        }
+        let initialAngle = hinge.angle
+        defer { hinge.angle = initialAngle }
+        let app = XCUIApplication()
+        app.launch()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Once"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        let filters = app.buttons["Filters"].firstMatch
+        XCTAssertTrue(filters.waitForExistence(timeout: 8))
+        hinge.angle = 0
+        func waitForDisplay(expanded: Bool) {
+            let predicate = NSPredicate { _, _ in
+                let frame = app.windows.firstMatch.frame
+                return frame.width > 0 && (frame.width >= 600) == expanded
+            }
+            let resized = XCTNSPredicateExpectation(predicate: predicate, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 10), .completed)
+        }
+        waitForDisplay(expanded: false)
+        filters.tap()
+        let field = app.textFields["City or address"]
+        XCTAssertTrue(field.waitForExistence(timeout: 4))
+        hinge.angle = .pi
+        waitForDisplay(expanded: true)
+        XCTAssertTrue(field.exists)
+        app.buttons["Cancel"].firstMatch.tap()
+        app.buttons["List"].firstMatch.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        hinge.angle = 0
+        waitForDisplay(expanded: false)
+        XCTAssertTrue(filters.waitForExistence(timeout: 5))
+        filters.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 4))
+        app.buttons["Apply"].firstMatch.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+    }
+}
+#endif

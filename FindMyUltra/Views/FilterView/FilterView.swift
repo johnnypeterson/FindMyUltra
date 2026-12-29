@@ -1,93 +1,110 @@
-//
-//  FilterView.swift
-//  FindMyUltra
-//
-//  Created by Johnny Peterson on 10/9/23.
-//
-
 import SwiftUI
 
 struct FilterView: View {
-    @Bindable var viewModel: MapViewModel
-    @FocusState private var isFocusedTextField: Bool
-    var backgroundColor: Color = Color.init(uiColor: .systemGray6)
-    @State private var selectedAddress: AddressResult?
-    @State private var searchTask: Task<Void, Never>?
-    
+    let viewModel: MapViewModel
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+    @State private var query = ""
+    @State private var address: AddressResult?
+    @State private var radius: SearchRadius
+    @State private var month: Month
+    @State private var distance: RaceDistance
+    @State private var difficulty: Difficulty
+
+    init(viewModel: MapViewModel) {
+        self.viewModel = viewModel
+        _address = State(initialValue: viewModel.selectedAddress)
+        _radius = State(initialValue: viewModel.searchRadius)
+        _month = State(initialValue: viewModel.month)
+        _distance = State(initialValue: viewModel.raceDistance)
+        _difficulty = State(initialValue: viewModel.difficulty)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            TextField("Type address", text: $viewModel.searchableText)
-                .padding()
-                .autocorrectionDisabled()
-                .focused($isFocusedTextField)
-                .font(.title)
-                .onChange(of: viewModel.searchableText) { _, text in
-                    searchTask?.cancel()
-                    searchTask = Task {
-                        try? await Task.sleep(for: .seconds(1))
-                        guard !Task.isCancelled else { return }
-                        await MainActor.run {
-                            viewModel.searchAddress(text)
+        Form {
+            Section("Search area") {
+                if let address {
+                    HStack {
+                        AddressRow(address: address)
+                        Spacer()
+                        Button("Clear location", systemImage: "xmark.circle.fill") {
+                            self.address = nil
+                        }
+                        .labelStyle(.iconOnly)
+                    }
+                } else {
+                    TextField("City or address", text: $query)
+                        .focused($focused)
+                        .autocorrectionDisabled()
+                        .task(id: query) {
+                            guard !query.isEmpty else { return }
+                            try? await Task.sleep(for: .milliseconds(300))
+                            if !Task.isCancelled { viewModel.searchAddress(query) }
+                        }
+                    if !query.isEmpty {
+                        ForEach(viewModel.results.prefix(6)) { result in
+                            Button {
+                                address = result
+                                query = ""
+                                focused = false
+                            } label: {
+                                AddressRow(address: result)
+                            }
                         }
                     }
                 }
-                .background(Color.init(uiColor: .systemBackground))
-                .overlay {
-                    ClearButton(text: $viewModel.searchableText)
-                        .padding(.trailing)
-                        .padding(.top, 8)
+                Picker("Radius", selection: $radius) {
+                    ForEach(SearchRadius.allCases) { Text($0.description).tag($0) }
                 }
-                .onAppear {
-                    isFocusedTextField = true
-                }
-                .onDisappear {
-                    searchTask?.cancel()
-                }
-            List(viewModel.results) { address in
-                AddressRow(address: address)
-               
-                    .listRowBackground(address ==  viewModel.selectedAddress ? Color.purple : nil)
-                    .onTapGesture {
-                        viewModel.selectedAddress = address
-                                  }
             }
-         
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            Form {
-                Picker("Month", selection: $viewModel.month) {
-                    ForEach(Month.allCases) { option in
-                        Text(String(describing: option))
-                            .tag(option)
+            Section {
+                Picker("Month", selection: $month) {
+                    ForEach(Month.allCases) { Text($0.description).tag($0) }
+                }
+                Picker("Distance", selection: $distance) {
+                    ForEach(RaceDistance.allCases) { Text($0.description).tag($0) }
+                }
+                Picker("Difficulty", selection: $difficulty) {
+                    ForEach(Difficulty.allCases) {
+                        Text($0 == .unranked ? "Any" : $0.description).tag($0)
                     }
                 }
-                .pickerStyle(.automatic)
-                Picker("Difficulty", selection: $viewModel.difficulty) {
-                    ForEach(Difficulty.allCases) { option in
-                        Text(String(describing: option))
-                            .tag(option)
+            } header: {
+                Text("Race preferences")
+            } footer: {
+                if difficulty != .unranked {
+                    Text("Difficulty ratings are available only for UltraSignup races.")
+                }
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Filters")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Apply") {
+                    viewModel.searchRadius = radius
+                    viewModel.month = month
+                    viewModel.raceDistance = distance
+                    viewModel.difficulty = difficulty
+                    viewModel.selectedAddress = address
+                    dismiss()
+                    if let address {
+                        viewModel.getPlace(from: address)
+                    } else {
+                        viewModel.annotationItems = []
+                        Task { await viewModel.fetchEvents() }
                     }
                 }
-                .pickerStyle(.automatic)
-                Picker("Distance", selection: $viewModel.raceDistance) {
-                    ForEach(RaceDistance.allCases) { option in
-                        Text(String(describing: option))
-                            .tag(option)
-                    }
-                }
-                .pickerStyle(.automatic)
-                Picker("Search Radius", selection: $viewModel.searchRadius) {
-                    ForEach(SearchRadius.allCases) { option in
-                        Text(String(describing: option))
-                            .tag(option)
-                    }
-                }
-                .pickerStyle(.automatic)
+                .disabled(!query.isEmpty && address == nil)
             }
         }
     }
 }
 
 #Preview {
-    FilterView(viewModel: MapViewModel())
+    NavigationStack { FilterView(viewModel: MapViewModel()) }
 }
